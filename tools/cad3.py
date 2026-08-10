@@ -93,18 +93,26 @@ def bishop():
         rf=_np.interp(zf,zs,rs)
     ogive=list(zip(zf.tolist(), rf.tolist()))
     body=body.union(stack(ogive))
+    globals()['_OGIVE']=ogive   # reused for the convex ornament shells
 
     # ---- shaft edge grooves: pair flanking a wide centre panel ----
     for xc in (-4.45, 4.45):
         body=body.cut(groove(xc, 28, 65, 1.9, y_out=12.0, y_floor=6.6))
 
     # ---- CONVEX nested-lancet ornament on the spire front ----
-    # Two narrow channels trace lancet outlines, leaving raised (proud) arch
-    # layers between them; a small deep lancet niche sits at the centre.
-    tilt=11.0; zp=79.0; ym=7.05        # face slope & mid-height face offset
-    body=body.cut(arch_channel(4.9, 90.0, 3.8, 87.6, 68.0, 76.0, ym, 1.4, tilt, zp))
-    body=body.cut(arch_channel(2.6, 84.2, 1.75, 82.2, 68.0, 76.5, ym, 1.4, tilt, zp))
-    body=body.cut(arch_tool(0.9, 68.0, 77.0, 79.6, ym, 2.4, tilt, zp))
+    # Two lancet-shaped shells stand PROUD of the dome, each following the
+    # dome's curvature at a constant outward offset (lancet prism intersected
+    # with an offset copy of the dome). Only the small central niche is cut in.
+    def shell(halfw, z_spring, z_apex, offset):
+        dome_off=stack([(z, r+offset) for z,r in ogive])
+        prism=(arch_prism(halfw, 68.0, z_spring, z_apex, slab=6.0)
+               .translate((0,6.0,0)))          # front half only (y in [0,12])
+        return prism.intersect(dome_off)
+    body=body.union(shell(4.8, 76.0, 90.0, 1.3))
+    body=body.union(shell(2.9, 76.5, 84.5, 2.6))
+    niche=(arch_prism(1.0, 68.0, 77.0, 79.8, slab=8.0)
+           .translate((0, 8.0+7.4, 0)))        # floor plane at y=7.4
+    body=body.cut(niche)
     return body
 
 def export(obj, idx, key):

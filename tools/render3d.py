@@ -23,6 +23,14 @@ def render(stl, out, elev=12, azim=-70, title=""):
     ax=fig.add_subplot(111,projection="3d")
     pc=Poly3DCollection(tris,facecolors=colors,edgecolors="none")
     ax.add_collection3d(pc)
+    # overlay sharp feature edges so steps/reliefs read clearly
+    try:
+        import numpy as _np
+        ang=m.face_adjacency_angles; edges=m.face_adjacency_edges[ang>_np.radians(28)]
+        seg=m.vertices[edges]
+        from mpl_toolkits.mplot3d.art3d import Line3DCollection
+        ax.add_collection3d(Line3DCollection(seg,colors=(0.12,0.13,0.15,0.85),linewidths=0.9))
+    except Exception: pass
     lo,hi=m.bounds; c=(lo+hi)/2; e=hi-lo
     rxy=max(e[0],e[1])/2*1.08
     ax.set_xlim(c[0]-rxy,c[0]+rxy); ax.set_ylim(c[1]-rxy,c[1]+rxy); ax.set_zlim(lo[2],hi[2])
