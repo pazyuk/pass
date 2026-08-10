@@ -32,20 +32,37 @@ def stack(pairs,cf=CF):
     return reduce(lambda x,y:x.union(y), solids)
 
 # ---- pointed-arch (lancet) prism tool, tilted to lie parallel to a sloping face ----
-def arch_tool(halfw, z_bot, z_spring, z_apex, y_face_mid, depth,
-              tilt_deg, z_pivot, slab=4.0):
-    """Lancet silhouette in XZ: jambs z_bot..z_spring at +-halfw, two arcs to apex.
-    Extruded +-slab in Y, tilted about the X axis at z_pivot so its back plane
-    parallels the piece's sloping front face, then pushed to cut `depth` in."""
+def arch_prism(halfw, z_bot, z_spring, z_apex, slab=4.0):
+    """Lancet silhouette in XZ: jambs z_bot..z_spring at +-halfw, two arcs to apex,
+    extruded +-slab in Y (untilted, centred on y=0)."""
     zm=(z_spring+z_apex)/2
-    t=(cq.Workplane("XZ")
+    return (cq.Workplane("XZ")
        .moveTo(-halfw,z_bot).lineTo(-halfw,z_spring)
        .threePointArc((-halfw*0.55, zm+ (z_apex-z_spring)*0.18),(0,z_apex))
        .threePointArc(( halfw*0.55, zm+ (z_apex-z_spring)*0.18),( halfw,z_spring))
        .lineTo(halfw,z_bot).close()
        .extrude(slab, both=True))
-    t=t.rotate((0,0,z_pivot),(1,0,z_pivot), -tilt_deg)
+
+def place_on_face(tool, y_face_mid, depth, tilt_deg, z_pivot, slab=4.0):
+    """Tilt a slab tool about the X axis at z_pivot so its back plane parallels
+    the piece's sloping front face, then push it to cut `depth` into the face."""
+    t=tool.rotate((0,0,z_pivot),(1,0,z_pivot), -tilt_deg)
     return t.translate((0, y_face_mid - depth + slab, 0))
+
+def arch_tool(halfw, z_bot, z_spring, z_apex, y_face_mid, depth,
+              tilt_deg, z_pivot, slab=4.0):
+    return place_on_face(arch_prism(halfw,z_bot,z_spring,z_apex,slab),
+                         y_face_mid, depth, tilt_deg, z_pivot, slab)
+
+def arch_channel(hw_out, apex_out, hw_in, apex_in, z_bot, z_spring,
+                 y_face_mid, depth, tilt_deg, z_pivot):
+    """Annular lancet-outline channel: outer lancet slab minus a taller inner
+    lancet, leaving a groove band that traces the arch silhouette (the raised
+    lancet layer inside stays proud/convex)."""
+    outer=arch_prism(hw_out, z_bot, z_spring, apex_out, slab=4.0)
+    inner=arch_prism(hw_in,  z_bot-1, z_spring, apex_in, slab=8.0)
+    ring=outer.cut(inner)
+    return place_on_face(ring, y_face_mid, depth, tilt_deg, z_pivot, slab=4.0)
 
 # ---- plain rectangular groove on the front face (square ends) ----
 def groove(xc, z0, z1, w, y_out, y_floor):
@@ -81,11 +98,13 @@ def bishop():
     for xc in (-4.45, 4.45):
         body=body.cut(groove(xc, 28, 65, 1.9, y_out=12.0, y_floor=6.6))
 
-    # ---- archivolt portal on the spire front ----
+    # ---- CONVEX nested-lancet ornament on the spire front ----
+    # Two narrow channels trace lancet outlines, leaving raised (proud) arch
+    # layers between them; a small deep lancet niche sits at the centre.
     tilt=11.0; zp=79.0; ym=7.05        # face slope & mid-height face offset
-    body=body.cut(arch_tool(5.4, 68.0, 76, 90.0, ym, 1.2, tilt, zp))
-    body=body.cut(arch_tool(3.7, 68.0, 76, 86.5, ym, 2.4, tilt, zp))
-    body=body.cut(arch_tool(1.9, 68.0, 78, 82.5, ym, 3.8, tilt, zp))
+    body=body.cut(arch_channel(4.9, 90.0, 3.8, 87.6, 68.0, 76.0, ym, 1.4, tilt, zp))
+    body=body.cut(arch_channel(2.6, 84.2, 1.75, 82.2, 68.0, 76.5, ym, 1.4, tilt, zp))
+    body=body.cut(arch_tool(0.9, 68.0, 77.0, 79.6, ym, 2.4, tilt, zp))
     return body
 
 def export(obj, idx, key):
