@@ -17,7 +17,7 @@ def render(stl, out, elev=12, azim=-70, title=""):
     colors=np.clip(sh[:,None]*base,0,1)
     fig=plt.figure(figsize=(4,6.8),dpi=150)
     ax=fig.add_subplot(111,projection="3d")
-    pc=Poly3DCollection(tris,facecolors=colors,edgecolors=(0,0,0,0.06),linewidths=0.15)
+    pc=Poly3DCollection(tris,facecolors=colors,edgecolors="none")
     ax.add_collection3d(pc)
     lo,hi=m.bounds; c=(lo+hi)/2; e=hi-lo
     rxy=max(e[0],e[1])/2*1.08
