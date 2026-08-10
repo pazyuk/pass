@@ -11,8 +11,12 @@ def render(stl, out, elev=12, azim=-70, title=""):
     n=m.face_normals
     ea,aa=np.radians(elev),np.radians(azim)
     cam=np.array([np.cos(ea)*np.cos(aa),np.cos(ea)*np.sin(aa),np.sin(ea)])
-    light=cam+np.array([0,0,0.35]); light=light/np.linalg.norm(light)
-    sh=np.clip(n@light,0,1)*0.72+0.28
+    # raking key light: camera azimuth swung ~45deg + elevated, so recesses read
+    ka=aa+np.radians(45); ke=np.radians(35)
+    key=np.array([np.cos(ke)*np.cos(ka),np.cos(ke)*np.sin(ka),np.sin(ke)])
+    kd=np.clip(n@key,0,1)
+    fill=np.clip(n@cam,0,1)*0.25
+    sh=kd*0.62+fill+0.18
     base=np.array([0.62,0.64,0.66])
     colors=np.clip(sh[:,None]*base,0,1)
     fig=plt.figure(figsize=(4,6.8),dpi=150)
